@@ -1,4 +1,5 @@
 import sqlite3
+from prices import check_symbol
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS transactions (
@@ -22,6 +23,7 @@ def get_conn(path="portfolio.db"):
 
 def add_transaction(conn, date, symbol, type_, quantity=0, price=0,
                     fees=0, currency="USD", account="main", notes=""):
+    symbol = check_symbol(symbol)
     conn.execute(
         "INSERT INTO transactions (date,symbol,type,quantity,price,fees,currency,account,notes) "
         "VALUES (?,?,?,?,?,?,?,?,?)",

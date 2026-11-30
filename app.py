@@ -29,5 +29,9 @@ with st.expander("Add transaction"):
         f = st.number_input("Fees", min_value=0.0)
         if st.form_submit_button("Save"):
             from db import add_transaction
-            add_transaction(conn, str(d), s, t, q, p, f)
-            st.rerun()
+            try:
+                add_transaction(conn, str(d), s, t, q, p, f)
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.rerun()

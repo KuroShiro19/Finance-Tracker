@@ -17,3 +17,16 @@ def latest_prices(symbols):
     if data.empty:
         raise ValueError(f"No price data returned for: {', '.join(symbols)}")
     return data.iloc[-1]
+
+def check_symbol(symbol):
+    symbol = symbol.upper()
+    search = yf.Search(symbol)
+    if not search.quotes:
+        raise ValueError(f"Invalid stock symbol: {symbol}")
+    if not any(
+    q.get("symbol", "").upper() == symbol
+    for q in search.quotes
+    ):
+        raise ValueError(f"Invalid stock symbol: {symbol}")
+
+    return symbol
