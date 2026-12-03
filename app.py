@@ -1,11 +1,10 @@
 import streamlit as st
-from db import get_conn
-from engine import load_transactions, compute_positions, add_market_value
+from db import read_transactions
+from engine import compute_positions, add_market_value
 from prices import latest_prices
 
 st.title("My Portfolio")
-conn = get_conn()
-tx = load_transactions(conn)
+tx = read_transactions()
 
 if tx.empty:
     st.info("No transactions yet. Import a CSV or add one below.")
@@ -30,7 +29,7 @@ with st.expander("Add transaction"):
         if st.form_submit_button("Save"):
             from db import add_transaction
             try:
-                add_transaction(conn, str(d), s, t, q, p, f)
+                add_transaction(str(d), s, t, q, p, f)
             except ValueError as error:
                 st.error(str(error))
             else:

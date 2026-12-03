@@ -11,7 +11,7 @@ Libraries used:
     numpy (For mathematical functions)
     scipy (For scientific and numerical computation tools)
 
-db.py is to create the database in sqlite and store all the values needed that I want to track.
+db.py stores transactions in transactions.csv.
 
 prices.py uses the yfinance library to read Yahoo Finance financial data. (Hopes to be changed to TradingView or other platforms data in the future.)
 

@@ -1,7 +1,7 @@
 import pandas as pd
 
-def load_transactions(conn):
-    return pd.read_sql("SELECT * FROM transactions ORDER BY date, id", conn, parse_dates=["date"])
+from db import read_transactions
+
 
 def compute_positions(tx):
     positions, realised = {}, {}
