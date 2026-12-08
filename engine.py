@@ -1,27 +1,57 @@
 import pandas as pd
 
-from db import read_transactions
+POSITION_EPSILON = 1e-9
+
+
+def _filled_quantity(value):
+    try:
+        return float(value.split("/", 1)[0].strip())
+    except (AttributeError, ValueError) as error:
+        raise ValueError(f"Invalid Filled/Total Qty value: {value!r}") from error
+
+
+def _average_price(value):
+    try:
+        return float(value.splitlines()[-1].strip())
+    except (IndexError, ValueError) as error:
+        raise ValueError(f"Invalid Price/Avg Price value: {value!r}") from error
 
 
 def compute_positions(tx):
     positions, realised = {}, {}
-    for r in tx.itertuples():
-        if r.type not in ("BUY", "SELL"):
+    for _, row in tx.iterrows():
+        if row["Status"] not in ("Filled", "PartialFilled"):
             continue
-        p = positions.setdefault(r.symbol, {"qty": 0.0, "cost": 0.0})
-        realised.setdefault(r.symbol, 0.0)
-        if r.type == "BUY":
-            p["qty"] += r.quantity
-            p["cost"] += r.quantity * r.price + r.fees
+        if row["Side"] not in ("BUY", "SELL"):
+            continue
+
+        symbol = row["Symbol"].splitlines()[0].strip()
+        quantity = _filled_quantity(row["Filled/Total Qty"])
+        if quantity <= 0:
+            continue
+        price = _average_price(row["Price/Avg Price"])
+        position = positions.setdefault(symbol, {"qty": 0.0, "cost": 0.0})
+        realised.setdefault(symbol, 0.0)
+        if row["Side"] == "BUY":
+            position["qty"] += quantity
+            position["cost"] += quantity * price
         else:
-            avg = p["cost"] / p["qty"] if p["qty"] else 0
-            realised[r.symbol] += r.quantity * (r.price - avg) - r.fees
-            p["qty"] -= r.quantity
-            p["cost"] -= avg * r.quantity
-    df = pd.DataFrame(positions).T
+            average_cost = (
+                position["cost"] / position["qty"] if position["qty"] else 0
+            )
+            realised[symbol] += quantity * (price - average_cost)
+            position["qty"] -= quantity
+            position["cost"] -= average_cost * quantity
+            if abs(position["qty"]) <= POSITION_EPSILON:
+                position["qty"] = 0.0
+                position["cost"] = 0.0
+
+    df = pd.DataFrame.from_dict(
+        positions, orient="index", columns=["qty", "cost"]
+    )
     df["avg_cost"] = df["cost"] / df["qty"].replace(0, float("nan"))
-    df["realised_pnl"] = pd.Series(realised)
-    return df[df["qty"] > 1e-9].join(df[["realised_pnl"]], rsuffix="_")
+    df["realised_pnl"] = pd.Series(realised, dtype="float64")
+    return df[df["qty"] > 0]
 # computes the current positions based on the transactions, calculating quantity, cost, average cost, and realised P&L for each symbol.
 
 def add_market_value(pos, prices):
